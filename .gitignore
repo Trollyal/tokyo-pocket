@@ -1,0 +1,8 @@
+.DS_Store
+HANDOFF.md
+preview-mobile.png
+*.pmtiles
+node_modules/
+.env*
+playwright-report/
+test-results/

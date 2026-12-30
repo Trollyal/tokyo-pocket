@@ -1,0 +1,14 @@
+{
+  "name": "tokyo-pocket",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "map": "node scripts/extract.mjs",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "@mapbox/vector-tile": "3.0.0",
+    "pbf": "5.2.1",
+    "pmtiles": "4.5.0"
+  }
+}
