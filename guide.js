@@ -163,7 +163,7 @@ function sources() {
 const entries = phrases.flatMap(([, rows]) => rows);
 function words() {
   return `<form id="translator">
-    <button class="swap" type="button" aria-label="Obrátit směr překladu"></button>
+    <button class="swap" type="button" title="Obrátit směr překladu"></button>
     <textarea aria-label="Text k překladu nebo hledání" rows="2" maxlength="450" placeholder="Hledej frázi nebo napiš text…"></textarea>
     <output id="translated" aria-live="polite"></output>
     <button class="primary" type="submit">${icon('languages')} Přeložit</button>

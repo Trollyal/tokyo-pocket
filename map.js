@@ -195,7 +195,8 @@ export function initMap(select, dismiss, status) {
         marker.setIcon(def);
       }
       marker.setZIndexOffset(selected ? 5000 : 0);
-      marker.getElement().setAttribute('aria-label', more ? 'Přiblížit skupinu · ' + title : title);
+      const prefix = (route ? (number + 1) + ' ' : '') + (more ? list.length + ' ' : '');
+      marker.getElement().setAttribute('aria-label', prefix + title + (more ? ' · Přiblížit skupinu' : ''));
     }
     for (const [key, marker] of pins) {
       if (!kept.has(key)) {

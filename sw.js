@@ -1,6 +1,6 @@
 // Keep the guide available on the train. Only same-origin app assets are cached.
 // Change this version when editing the app shell or its data.
-const shell = 'tokyo-pocket-shell-1';
+const shell = 'tokyo-pocket-shell-2';
 const assets = [
   './',
   './index.html',
