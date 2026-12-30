@@ -443,7 +443,7 @@ new ResizeObserver(() => {
 }).observe(sheet);
 navigate();
 
-if ('serviceWorker' in navigator) {
+if (location.protocol !== 'file:' && !document.getElementById('portable') && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').catch(() => {
       /* Online mode remains available. */

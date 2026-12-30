@@ -31,7 +31,7 @@ export const categories = {
 export function print(n, cls = '') {
   const x = n % 3,
     y = Math.floor((n % 9) / 3);
-  return `<span aria-hidden="true" class="print ${cls}" style="--art:url('./assets/prints-${n < 9 ? 1 : 2}.webp');--x:${x * 50}%;--y:${y * 50}%"></span>`;
+  return `<span aria-hidden="true" class="print ${cls}" style="--art:var(--prints-${n < 9 ? 1 : 2});--x:${x * 50}%;--y:${y * 50}%"></span>`;
 }
 
 export function read(key, fallback) {

@@ -4,10 +4,12 @@
   "type": "module",
   "scripts": {
     "map": "node scripts/extract.mjs",
-    "test": "node --test"
+    "test": "node --test",
+    "portable": "node scripts/portable.mjs"
   },
   "devDependencies": {
     "@mapbox/vector-tile": "3.0.0",
+    "esbuild": "0.28.2",
     "pbf": "5.2.1",
     "pmtiles": "4.5.0"
   }

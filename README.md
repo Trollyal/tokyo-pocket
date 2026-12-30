@@ -43,3 +43,9 @@ pmtiles extract "$base" tokyo.pmtiles --bbox=139.59,35.55,139.94,35.81 --minzoom
 npm run map -- low.pmtiles tokyo.pmtiles
 npm test
 ```
+
+## Mobilní a přenosná verze
+
+Web má manifest a ikony pro přidání na plochu v Safari nebo v Chromu. Pro soukromé sdílení s kamarádem je na telefonu nejjednodušší otevřít odkaz v běžném prohlížeči. [Dočasný náhled verze v1](https://rawcdn.githack.com/Trollyal/tokyo-pocket/v1/index.html) používá službu třetí strany raw.githack. Při prvním otevření může být nutné klepnout na „Open the page“.
+
+Příkazy `npm ci` a `npm run portable` vytvoří samostatný soubor `demos/WhatsApp/Tokyo Pocket.html` se všemi mapovými daty i obrázky. Jde otevřít offline v prohlížeči podporujícím JavaScript ve staženém souboru. Náhledy příloh mohou skripty blokovat. Externí navigace, webové zdroje a Překladač Google vyžadují internet. Ikona na ploše patří k webové verzi.

@@ -12,6 +12,8 @@
   unicode-range: U+0100-024F, U+1E00-1EFF;
 }
 :root {
+  --prints-1: url(assets/prints-1.webp);
+  --prints-2: url(assets/prints-2.webp);
   --ink: #101522;
   --muted: #50586a;
   --red: #d82014;

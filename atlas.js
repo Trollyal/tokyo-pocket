@@ -6,6 +6,11 @@ const offline = Promise.resolve()
   .then(() => window.caches?.open('tokyo-pocket-tiles-20261230'))
   .catch(() => null);
 async function fetchTile(url) {
+  const embedded = document.getElementById(url);
+  if (embedded) {
+    const bytes = Uint8Array.from(atob(embedded.textContent), (ch) => ch.charCodeAt(0));
+    return JSON.parse(new TextDecoder().decode(window.fflate.gunzipSync(bytes)));
+  }
   const request = new AbortController();
   const timeout = setTimeout(() => request.abort(), 9500);
   try {
