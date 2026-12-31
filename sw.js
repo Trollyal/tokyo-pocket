@@ -1,7 +1,7 @@
 // Keep the guide available on the train. Only same-origin app assets are cached.
 // Change this version when editing the app shell or its data.
 const prefix = 'tokyo-pocket-shell-' + self.registration.scope + '-';
-const shell = prefix + '4';
+const shell = prefix + '5';
 const assets = [
   './manifest.json',
   './assets/tokyo-180.png',
@@ -46,8 +46,11 @@ self.addEventListener('activate', (event) => {
 });
 self.addEventListener('fetch', (event) => {
   const { request } = event;
-  const url = request.url === self.registration.scope ? new URL('index.html', request.url).href : request.url;
-  if (request.method === 'GET' && urls.has(url)) {
+  if (request.method !== 'GET') return;
+  // Fragment links such as #hotel use the same cached document as the map.
+  const href = request.url.split('#', 1)[0];
+  const url = href === self.registration.scope ? new URL('index.html', href).href : href;
+  if (urls.has(url)) {
     event.respondWith(caches.open(shell).then(async (cache) => (await cache.match(url)) || fetch(request)));
   }
 });

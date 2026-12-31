@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
 import { gunzipSync } from 'node:zlib';
 import { places } from './data/places.js';
 import { hotel } from './data/hotel.js';
@@ -38,6 +39,29 @@ test('hotel pin west of Shinagawa and return directions from the user’s locati
       travelmode: mode,
     });
   }
+});
+
+test('offline links to the hotel and guide use the cached app document', async () => {
+  const scope = 'https://example.org/tokyo-pocket/';
+  const handlers = {};
+  runInNewContext(readFileSync(new URL('./sw.js', import.meta.url), 'utf8'), {
+    URL,
+    self: {
+      registration: { scope },
+      addEventListener: (name, handler) => (handlers[name] = handler),
+    },
+    caches: { open: async () => ({ match: async (url) => url }) },
+  });
+  const cached = (url) => {
+    let response;
+    handlers.fetch({ request: { url, method: 'GET' }, respondWith: (p) => (response = p) });
+    return response;
+  };
+  for (const path of ['', '#hotel', 'index.html#hotel', '#guide', '#phrases']) {
+    assert.equal(await cached(scope + path), scope + 'index.html');
+  }
+  assert.equal(await cached(scope + 'data/hotel.js'), scope + 'data/hotel.js');
+  assert.equal(cached(mapsURL(hotel, 'transit')), undefined);
 });
 
 test('Japan midnight and notice expiration', () => {
