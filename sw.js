@@ -1,7 +1,7 @@
 // Keep the guide available on the train. Only same-origin app assets are cached.
 // Change this version when editing the app shell or its data.
 const prefix = 'tokyo-pocket-shell-' + self.registration.scope + '-';
-const shell = prefix + '3';
+const shell = prefix + '4';
 const assets = [
   './manifest.json',
   './assets/tokyo-180.png',
@@ -15,6 +15,7 @@ const assets = [
   './guide.js',
   './common.js',
   './data/bounds.js',
+  './data/hotel.js',
   './data/phrases.js',
   './data/routes.js',
   './data/places.js',
@@ -38,9 +39,7 @@ self.addEventListener('activate', (event) => {
       .keys()
       .then((keys) =>
         Promise.all(
-          keys
-          .filter((key) => key.startsWith(prefix) && key !== shell)
-            .map((key) => caches.delete(key)),
+          keys.filter((key) => key.startsWith(prefix) && key !== shell).map((key) => caches.delete(key)),
         ),
       ),
   );
@@ -49,8 +48,6 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = request.url === self.registration.scope ? new URL('index.html', request.url).href : request.url;
   if (request.method === 'GET' && urls.has(url)) {
-    event.respondWith(
-      caches.open(shell).then(async (cache) => (await cache.match(url)) || fetch(request)),
-    );
+    event.respondWith(caches.open(shell).then(async (cache) => (await cache.match(url)) || fetch(request)));
   }
 });

@@ -13,6 +13,7 @@ import {
   save,
 } from './common.js';
 import { places } from './data/places.js';
+import { hotel } from './data/hotel.js';
 import { lines, walks } from './data/routes.js';
 import { wide, initMap } from './map.js';
 import { guide } from './guide.js';
@@ -22,7 +23,7 @@ const enabled = new Set(['G', 'JY', 'A']);
 const sheet = $('#sheet'),
   content = $('#sheetContent'),
   query = $('#query');
-const place = (id) => places.find((p) => p.id === id);
+const place = (id) => (id === hotel.id ? hotel : places.find((p) => p.id === id));
 let panel = 'peek',
   category = '',
   topOnly = false,
@@ -33,6 +34,10 @@ let active = null,
   map,
   previousScroll = 0;
 const filterCount = () => +topOnly + +savedOnly + Number(!!category) + Number(!!query.value.trim());
+const homeURL = mapsURL(hotel, 'transit') + '&dir_action=navigate';
+$('#goHome').href = homeURL;
+$('#goHome').title = 'Domů · ' + hotel.name + ' MHD v Google Maps';
+$('#goHome').setAttribute('aria-label', $('#goHome').title);
 
 for (const el of document.querySelectorAll('[data-icon]')) {
   el.innerHTML = icon(el.dataset.icon, el.closest('nav') ? 26 : el.closest('#chips') ? 18 : 22);
@@ -41,7 +46,7 @@ for (const el of document.querySelectorAll('[data-icon]')) {
 function results() {
   if (walk) return walk.stops.map(place);
   const words = norm(query.value).split(/\s+/);
-  return places.filter((p) => {
+  const matches = places.filter((p) => {
     if ((category && p.cat !== category) || (savedOnly && !favorites.has(p.id)) || (topOnly && !p.top))
       return false;
     const search = norm(
@@ -49,12 +54,22 @@ function results() {
     );
     return words.every((w) => search.includes(w));
   });
+  if (query.value.trim() && filterCount() === 1) {
+    const terms = norm([hotel.name, hotel.jp, hotel.address, 'domů ubytování 品川駅 高輪口'].join(' '));
+    if (words.every((word) => terms.includes(word))) matches.unshift(hotel);
+  }
+  return matches;
 }
 function fav(p) {
   const saved = favorites.has(p.id);
   return `<button class="square heart" data-fav="${p.id}" aria-pressed="${saved}" aria-label="${saved ? 'Odebrat z uložených' : 'Uložit'} · ${escape(p.name)}">${icon('heart', 25)}</button>`;
 }
 function row(p, i) {
+  if (p === hotel) {
+    return `<div class="row"><button class="place" data-place="hotel"><span class="bed-badge">${icon('bed', 27)}</span>
+      <span class="place-copy"><strong>${hotel.name}</strong><span lang="ja">${hotel.jp}</span>
+      <span class="small">${icon('train-front', 15)}Shinagawa</span></span></button></div>`;
+  }
   return `<div class="row">
     <button class="place" data-place="${p.id}">${print(p.num - 1)}
       <span class="place-copy"><strong>${walk ? i + 1 + '. ' : ''}${escape(p.id === 'senso' ? p.short : p.name)}</strong>
@@ -81,7 +96,10 @@ function browse(items) {
     ? action('close', 'Sbalit seznam', 'chevron-down')
     : `<button class="outline" data-action="list">${icon('list', 18)} Seznam</button>`;
   return (
-    title(heading + (expanded ? ` <small>${items.length}</small>` : ''), control) +
+    title(
+      heading + (expanded ? ` <small>${items.length}</small>` : ''),
+      `<div class="browse-actions"><button class="outline hotel-open" data-action="hotel" title="Ukázat hotel na mapě" aria-label="Hotel · ukázat ${hotel.name} na mapě">${icon('bed', 18)}<span>Hotel</span></button>${control}</div>`,
+    ) +
     (expanded && filterCount()
       ? '<button class="text reset" data-action="reset">Zrušit všechny filtry</button>'
       : '') +
@@ -91,6 +109,18 @@ function browse(items) {
   );
 }
 function detail(p) {
+  if (p === hotel) {
+    return `<div class="detail-body">
+      <div class="panel-title hotel-title"><span class="bed-badge">${icon('bed', 24)}</span><h1>${hotel.name}</h1>${close}</div>
+      <div class="detail-copy hotel-copy">
+        <div class="hotel-address" lang="ja"><strong>${hotel.jp}</strong><br>${hotel.addressJP}</div>
+        <p>${hotel.address}</p>
+        <div class="distance">${icon('train-front', 19)} Shinagawa · JY25</div>
+        <p>Vyjdi východem <b>Takanawa <span lang="ja">高輪口</span></b>. Hotel je naproti stanici, asi 2 minuty pěšky. V potvrzení rezervace si ověř, ve které věži máš recepci.</p>
+        <div class="links">${link(hotel.url, 'Cesta k hotelu')}${link(hotel.map, 'Plánek areálu (PDF)')}</div>
+      </div></div>
+      <div class="cta hotel-actions">${link(mapsURL(hotel, 'walking') + '&dir_action=navigate', 'Pěšky', 'outline')}${link(homeURL, icon('navigation', 19) + ' Domů MHD', 'primary nav-go')}</div>`;
+  }
   return `<div class="detail-body">
     <div class="cover">${print(p.num - 1)}${close}</div>
     <div class="detail-copy">
@@ -195,7 +225,7 @@ function render(keepScroll = false) {
           ? routes()
           : browse(items);
   content.scrollTop = keepScroll ? scroll : 0;
-  map?.update({ items, active, walk, favorites, enabled });
+  map?.update({ items, active, walk, favorites, enabled, overview: !filterCount() });
 }
 
 function show(next = 'peek') {
@@ -212,16 +242,21 @@ function select(id) {
   panel = 'detail';
   render();
   map?.pick(place(id));
-  $('.cover button').focus({ preventScroll: true });
+  $('[data-action="close"]', content).focus({ preventScroll: true });
 }
 function dismiss() {
   if (active) {
+    if (location.hash === '#hotel') history.replaceState(null, '', '#explore');
     const prev = beforeDetail;
     show(prev.panel);
     content.scrollTop = previousScroll;
     if (prev.view) map?.restore(prev.view);
     const button = prev.focus?.dataset.place;
-    const target = button ? $('[data-place="' + button + '"]') : prev.focus;
+    const target = prev.focus?.matches('.hotel-open')
+      ? $('.hotel-open')
+      : button
+        ? $('[data-place="' + button + '"]')
+        : prev.focus;
     if (target?.isConnected) target.focus({ preventScroll: true });
   } else if (walk && panel === 'walk') {
     sheet.classList.remove('tall');
@@ -295,6 +330,9 @@ function doAction(id) {
       }
       if (id !== 'transit') walk = null;
       show(id);
+      break;
+    case 'hotel':
+      select(hotel.id);
       break;
     case 'list':
       show('list');
@@ -423,7 +461,10 @@ function navigate() {
     if (a.hash === (page ? '#guide' : '#explore')) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   }
-  if (!page) start();
+  if (!page) {
+    start();
+    if (hash === 'hotel') select(hotel.id);
+  }
 }
 window.addEventListener('hashchange', navigate);
 window.addEventListener('resize', () => {

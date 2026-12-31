@@ -6,7 +6,7 @@ import { dirname, join, extname } from 'node:path';
 import { bounds } from '../data/bounds.js';
 
 const destination = 'demos/WhatsApp/Tokyo Pocket.html';
-const online = 'https://rawcdn.githack.com/Trollyal/tokyo-pocket/v1/index.html';
+const online = 'https://trollyal.github.io/tokyo-pocket/';
 const read = (file) => fs.readFileSync(file, 'utf8');
 const b64 = (file) => fs.readFileSync(file).toString('base64');
 const dataURL = (file) => {
@@ -40,7 +40,6 @@ const intro = `<section id="welcome" style="position:fixed;inset:0;z-index:2000;
   <h1 style="margin-top:20px">Tokyo Pocket</h1>
   <p>Pokud mapa v náhledu nejde otevřít, použij Safari nebo Chrome.</p>
   <a class="primary" style="max-width:320px" href="${online}">Otevřít mapu na webu</a>
-  <p class="muted">Na stránce raw.githack klepni na „Open the page“.</p>
 </section>`;
 const html = read('index.html')
   .replace(/<link rel="manifest"[^>]+>/g, '')

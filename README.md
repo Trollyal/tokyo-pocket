@@ -6,6 +6,7 @@
 
 ## Na cestě
 
+- Tlačítko **Domů** pod mapou i v průvodci otevře v Google Maps cestu MHD do Shinagawa Prince Hotelu. Pokud není dostupná poloha, zadej výchozí bod. [Detail hotelu](https://trollyal.github.io/tokyo-pocket/#hotel) otevřeš i přes ikonu postele na mapě. Najdeš tam japonskou adresu, plánek areálu a pěší navigaci.
 - Klepnutím na bod otevřeš detail. Číslo v rohu označuje skupinu, dalším přiblížením ji rozdělíš. Tlačítko se čtyřmi rohy zobrazí celý výběr. Detailní navigace se otevírá v Google Maps.
 - Tlačítkem Trasy vybereš procházku. Čísla na trase označují zastávky. Uvedená doba zahrnuje jen chůzi. MHD zobrazuje vybrané linky bez aktuálních odjezdů.
 - Průvodce obsahuje letiště, checklist, jízdenky, praktické rady, nouzové kontakty a překlad. Fráze fungují lokálně. Pro další text se použije již dostupný model prohlížeče, případně můžeš výslovně otevřít Překladač Google.
@@ -46,6 +47,6 @@ npm test
 
 ## Mobilní a přenosná verze
 
-Web má manifest a ikony pro přidání na plochu v Safari nebo v Chromu. Pro soukromé sdílení s kamarádem je na telefonu nejjednodušší otevřít odkaz v běžném prohlížeči. [Dočasný náhled verze v1](https://rawcdn.githack.com/Trollyal/tokyo-pocket/v1/index.html) používá službu třetí strany raw.githack. Při prvním otevření může být nutné klepnout na „Open the page“.
+Pro sdílení použij [stálý odkaz na GitHub Pages](https://trollyal.github.io/tokyo-pocket/). Web má manifest a ikony pro přidání na plochu v Safari nebo v Chromu.
 
 Příkazy `npm ci` a `npm run portable` vytvoří samostatný soubor `demos/WhatsApp/Tokyo Pocket.html` se všemi mapovými daty i obrázky. Jde otevřít offline v prohlížeči podporujícím JavaScript ve staženém souboru. Náhledy příloh mohou skripty blokovat. Externí navigace, webové zdroje a Překladač Google vyžadují internet. Ikona na ploše patří k webové verzi.

@@ -1,5 +1,6 @@
 import { $, categories, escape, icon, toast } from './common.js';
 import { lines } from './data/routes.js';
+import { hotel } from './data/hotel.js';
 import { atlas } from './atlas.js';
 
 const centre = [35.7115, 139.7856];
@@ -13,16 +14,16 @@ export function initMap(select, dismiss, status) {
     const { clientWidth: w, clientHeight: h } = $('#map');
     return Math.max(10, Math.ceil(Math.log2((Math.max(w / 1.26, h / 1.0) * 360) / 256)));
   }
+  const city = L.latLngBounds([35.55, 139.59], [35.81, 139.94]);
   const map = L.map('map', {
     zoomControl: false,
     attributionControl: false,
     zoomSnap: 0.5,
     minZoom: minZoom(),
     maxZoom: 18,
-    maxBounds: [
-      [35.55, 139.59],
-      [35.81, 139.94],
-    ],
+    // The map continues underneath the bottom sheet. Allow room in the wider extract
+    // so the southernmost markers stay above that sheet when fitting the whole city.
+    maxBounds: city.pad(0.7),
     maxBoundsViscosity: 1,
     preferCanvas: true,
     zoomAnimation: !reduced.matches,
@@ -32,6 +33,19 @@ export function initMap(select, dismiss, status) {
     trail = L.layerGroup().addTo(map);
   const names = L.layerGroup().addTo(map);
   const pins = new Map();
+  // This landmark stays visible independently of clusters, filters and walking stops.
+  const hotelPin = L.marker(xy(hotel), {
+    title: hotel.name,
+    autoPanOnFocus: false,
+    zIndexOffset: 3000,
+    icon: L.divIcon({
+      className: 'hotel-pin',
+      html: `<span class="bed-badge">${icon('bed', 22)}</span><span class="pin-name">Hotel</span>`,
+      iconSize: [44, 44],
+      iconAnchor: [22, 0],
+    }),
+  }).addTo(map);
+  hotelPin.on('click', () => select(hotel.id));
   const labelsPane = map.createPane('labels');
   labelsPane.style.zIndex = '450';
   labelsPane.style.pointerEvents = 'none';
@@ -41,7 +55,8 @@ export function initMap(select, dismiss, status) {
     route,
     position,
     baseNames = [],
-    previousLines;
+    previousLines,
+    overview = true;
   let obstacles = [];
   let started = false,
     initialView = true;
@@ -55,24 +70,29 @@ export function initMap(select, dismiss, status) {
     const bottom = wide.matches ? 28 : Math.min(hiddenBySheet, h - top - 115);
     return { left: wide.matches ? sheet.right + 16 : 8, top, right: wide.matches ? 64 : 12, bottom, w, h };
   }
-  function focus(point, z, animate = false) {
+  function focus(point, z, offset = 12) {
     initialView = false;
     const { left, top, right, bottom } = padding();
-    const shift = L.point((right - left) / 2, (bottom - top) / 2 - 12);
+    const shift = L.point((right - left) / 2, (bottom - top) / 2 - offset);
     const adjusted = map.unproject(map.project(point, z).add(shift), z);
-    map.setView(adjusted, z, { animate: animate && !reduced.matches });
+    map.setView(adjusted, z, { animate: false });
   }
-  function fit(points = route ? route.path.concat(items.map(xy)) : items.map(xy), maxZoom = 16.5) {
+  function fit(points, maxZoom = 16.5) {
+    if (!points) {
+      points = route ? route.path.concat(items.map(xy)) : items.map(xy);
+      if (!route && overview) points.push(xy(hotel));
+    }
     if (!points.length) return;
     const { left, right, top, bottom, w, h } = padding();
     const gap = Math.min(42, Math.max(14, (h - top - bottom) / 5));
+    const withHotel = points.some(([lat, lng]) => lat === hotel.lat && lng === hotel.lng);
     const box = L.latLngBounds(points);
     const z = map.getBoundsZoom(
       box,
       false,
-      L.point(Math.min(w - 50, left + right + gap * 2), top + bottom + gap * 2),
+      L.point(Math.min(w - 50, left + right + gap * 2), top + bottom + gap * 2 + (withHotel ? 66 : 0)),
     );
-    focus(box.getCenter(), Math.min(z, maxZoom));
+    focus(box.getCenter(), Math.min(z, maxZoom), withHotel ? -12 : 12);
   }
   function annotate() {
     names.clearLayers();
@@ -118,7 +138,7 @@ export function initMap(select, dismiss, status) {
 
   // During a walk, number the actual stops along the path (often an entrance).
   function waypoint(p) {
-    if (!route) return xy(p);
+    if (!route || p === hotel) return xy(p);
     if (p.id === route.stops[0]) return route.path[0];
     if (p.id === route.stops.at(-1)) return route.path.at(-1);
     const here = L.latLng(xy(p));
@@ -130,6 +150,7 @@ export function initMap(select, dismiss, status) {
     const grouped = [];
     const sort = (p) => (p.id === active ? 4 : favorites.has(p.id) ? 2 : p.top ? 1 : 0);
     for (const p of items.slice().sort((a, b) => sort(b) - sort(a))) {
+      if (p === hotel) continue;
       const point = map.latLngToContainerPoint(waypoint(p));
       const near = grouped.find((g) => g.point.distanceTo(point) < 44);
       if (near) near.list.push(p);
@@ -144,6 +165,11 @@ export function initMap(select, dismiss, status) {
     ]);
     const controls = $('#tools').getBoundingClientRect();
     obstacles.push([controls.left - 3, controls.top - 4, controls.right + 3, controls.bottom + 4]);
+    const home = map.latLngToContainerPoint(xy(hotel));
+    obstacles.push([home.x - 26, home.y - 2, home.x + 26, home.y + 65]);
+    const marker = hotelPin.getElement();
+    marker.classList.toggle('is-home', active === hotel.id);
+    marker.setAttribute('aria-label', 'Hotel · ' + hotel.name);
     for (const {
       point: { x, y: py },
       list,
@@ -195,7 +221,7 @@ export function initMap(select, dismiss, status) {
         marker.setIcon(def);
       }
       marker.setZIndexOffset(selected ? 5000 : 0);
-      const prefix = (route ? (number + 1) + ' ' : '') + (more ? list.length + ' ' : '');
+      const prefix = (route ? number + 1 + ' ' : '') + (more ? list.length + ' ' : '');
       marker.getElement().setAttribute('aria-label', prefix + title + (more ? ' · Přiblížit skupinu' : ''));
     }
     for (const [key, marker] of pins) {
@@ -233,6 +259,7 @@ export function initMap(select, dismiss, status) {
   }
   function update(data) {
     items = data.items;
+    overview = data.overview;
     active = data.active;
     favorites = data.favorites;
     showLines(data.enabled);
@@ -253,7 +280,7 @@ export function initMap(select, dismiss, status) {
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
         const point = [coords.latitude, coords.longitude];
-        if (!map.options.maxBounds.contains(point)) return toast('Jsi mimo mapu centra Tokia.');
+        if (!city.contains(point)) return toast('Jsi mimo mapu centra Tokia.');
         position?.remove();
         position = L.circleMarker(point, {
           radius: 8,
@@ -273,7 +300,12 @@ export function initMap(select, dismiss, status) {
   function resize() {
     map.invalidateSize({ pan: true, animate: false });
     map.setMinZoom(minZoom());
-    if (active) focus(waypoint(items.find((p) => p.id === active)), map.getZoom());
+    if (active)
+      focus(
+        waypoint(active === hotel.id ? hotel : items.find((p) => p.id === active)),
+        map.getZoom(),
+        active === hotel.id ? -22 : 12,
+      );
     else if (route) fit();
     else if (initialView) reset();
     else showPins();
@@ -302,7 +334,7 @@ export function initMap(select, dismiss, status) {
     locate,
     retry,
     zoom: (n) => map.setZoom(map.getZoom() + n),
-    pick: (p) => focus(waypoint(p), Math.max(16, map.getZoom())),
+    pick: (p) => focus(waypoint(p), Math.max(16, map.getZoom()), p === hotel ? -22 : 12),
     view: () => [map.getCenter(), map.getZoom()],
     restore: ([pt, z]) => map.setView(pt, z, { animate: false }),
   };

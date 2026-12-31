@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { places } from './data/places.js';
+import { hotel } from './data/hotel.js';
 import { walks, lines } from './data/routes.js';
 import { bounds } from './data/bounds.js';
 import { phrases, checks } from './data/phrases.js';
@@ -21,6 +22,22 @@ test('17 unique locations, four highlights, bilingual navigation', () => {
   }
   assert.equal(norm('  Hřbitov Yanaka '), 'hrbitov yanaka');
   assert.equal(norm('Sensō-ji'), 'senso ji');
+});
+
+test('hotel pin west of Shinagawa and return directions from the user’s location', () => {
+  const station = lines.flatMap((line) => line.stations).find((s) => s.code === 'JY25');
+  assert.ok(hotel.lng < station.lng);
+  assert.ok(Math.hypot((hotel.lat - station.lat) * 111000, (hotel.lng - station.lng) * 90000) < 400);
+  assert.ok(!places.some((p) => p.id === hotel.id));
+  for (const mode of ['transit', 'walking']) {
+    const url = new URL(mapsURL(hotel, mode));
+    assert.equal(url.origin + url.pathname, 'https://www.google.com/maps/dir/');
+    assert.deepEqual(Object.fromEntries(url.searchParams), {
+      api: '1',
+      destination: 'Shinagawa Prince Hotel, ' + hotel.address,
+      travelmode: mode,
+    });
+  }
 });
 
 test('Japan midnight and notice expiration', () => {

@@ -65,7 +65,9 @@ export function notices(place, day = today()) {
   return (place.notices || []).filter((n) => n.from <= day && day <= n.until);
 }
 export const mapsURL = (place, mode) => {
-  const q = encodeURIComponent(place.name + ' ' + place.jp + ' Tokyo Japan');
+  const q = encodeURIComponent(
+    place.address ? place.name + ', ' + place.address : place.name + ' ' + place.jp + ' Tokyo Japan',
+  );
   return (
     'https://www.google.com/maps/' +
     (mode ? 'dir/?api=1&destination=' + q + '&travelmode=' + mode : 'search/?api=1&query=' + q)
